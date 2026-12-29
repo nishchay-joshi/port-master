@@ -33,9 +33,11 @@ Pinning from a row edits this list. A new list is saved in the open project's se
 
 | OS      | Ports from | Command line from | Stop with     | Tested |
 |---------|------------|-------------------|---------------|--------|
-| Windows | netstat    | PowerShell        | `taskkill /F` | Automated end-to-end test |
-| Linux   | ss         | /proc             | `SIGTERM`     | Automated end-to-end test, outside VS Code |
-| macOS   | lsof       | ps                | `SIGTERM`     | Parsing tests only, not yet run on a Mac |
+| Windows | netstat    | PowerShell        | `taskkill /F` | Automated, plus the port list checked in VS Code |
+| Linux   | ss         | /proc             | `SIGTERM`     | Automated |
+| macOS   | lsof       | ps                | `SIGTERM`     | Automated |
+
+The automated tests run the extension against real processes, with a stand-in for VS Code itself.
 
 Linux needs `ss` (from `iproute2`) installed.
 
