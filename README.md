@@ -8,7 +8,7 @@ See which processes are listening on your TCP ports, then stop or restart them w
 - **Stop a process:** always asks first, and names every port that will close.
 - **Kill Port:** run **Port Master: Kill Port…** from the command palette and type a port number.
 - **Pinned ports:** your project's ports are listed first, marked with a star. Right-click a row to pin or unpin it.
-- **Protected system processes:** ones your computer needs, such as `svchost` or `systemd`, have no stop or restart button, and Kill Port refuses them.
+- **Protected system processes:** ones your computer needs, such as `svchost` or `systemd`, sit in their own collapsed group at the bottom. They have no stop or restart button, and Kill Port refuses them.
 - **Restart:** choose a folder, confirm, and the command runs again in a new terminal.
 
 ## Getting started

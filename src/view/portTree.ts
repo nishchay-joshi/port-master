@@ -27,7 +27,22 @@ export class PortItem extends vscode.TreeItem {
   }
 }
 
-export class PortTree implements vscode.TreeDataProvider<PortItem> {
+/** Holds the rows that can't be stopped, collapsed until the user opens it. */
+export class SystemGroup extends vscode.TreeItem {
+  // A fixed id keeps the group open or closed across refreshes.
+  readonly id = 'system';
+  readonly iconPath = new vscode.ThemeIcon('lock');
+  readonly tooltip = "Your computer needs these, so they can't be stopped from here.";
+
+  constructor(readonly children: PortItem[]) {
+    super('System processes', vscode.TreeItemCollapsibleState.Collapsed);
+    this.description = String(children.length);
+  }
+}
+
+type Row = PortItem | SystemGroup;
+
+export class PortTree implements vscode.TreeDataProvider<Row> {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
   private entries: Promise<PortEntry[]> | undefined;
@@ -44,14 +59,14 @@ export class PortTree implements vscode.TreeDataProvider<PortItem> {
     this.changed.fire();
   }
 
-  getTreeItem(item: PortItem): vscode.TreeItem {
+  getTreeItem(item: Row): vscode.TreeItem {
     return item;
   }
 
   /** Scans on first display, then only after refresh(). */
-  async getChildren(item?: PortItem): Promise<PortItem[]> {
+  async getChildren(item?: Row): Promise<Row[]> {
     if (item) {
-      return [];
+      return item instanceof SystemGroup ? item.children : [];
     }
     this.entries ??= this.scanner.scan().catch((error: Error) => {
       void vscode.window.showErrorMessage(`Port Master couldn't list ports: ${error.message}`);
@@ -61,8 +76,11 @@ export class PortTree implements vscode.TreeDataProvider<PortItem> {
     void this.entries.then(() => vscode.commands.executeCommand('setContext', 'portMaster.scanned', true));
     const pinned = new Set(vscode.workspace.getConfiguration('portMaster').get<number[]>('pinnedPorts', []));
     // The sort is stable, so each half stays in port order.
-    return [...(await this.entries)]
+    const items = [...(await this.entries)]
       .sort((a, b) => Number(pinned.has(b.port)) - Number(pinned.has(a.port)))
       .map((entry) => new PortItem(entry, pinned.has(entry.port)));
+    const system = items.filter((row) => isProtected(row.entry));
+    const others = items.filter((row) => !isProtected(row.entry));
+    return system.length > 0 ? [...others, new SystemGroup(system)] : others;
   }
 }

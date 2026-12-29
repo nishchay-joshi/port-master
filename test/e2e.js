@@ -24,6 +24,7 @@ const check = (ok, what) => {
 const ui = { answer: 'Stop', warnings: [], infos: [], errors: [], commands: {}, pinned: {}, input: '', folder: os.tmpdir(), terminals: [] };
 const vscode = {
   TreeItem: class { constructor(label) { this.label = label; } },
+  TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
   EventEmitter: class { event = () => {}; fire() {} },
   ConfigurationTarget: { Global: 'globalValue', Workspace: 'workspaceValue' },
   ThemeIcon: class { constructor(id) { this.id = id; } },
@@ -98,9 +99,9 @@ const specs = [
 ];
 const running = [];
 
-function start([title, hosts, extra = 'none'], index) {
+function start([title, hosts, extra = 'none', program = process.execPath], index) {
   const marker = `pb-e2e-${index + 1}`;
-  const child = spawn(process.execPath, [script, marker, hosts, extra, title]);
+  const child = spawn(program, [script, marker, hosts, extra, title]);
   running.push(child);
   return new Promise((resolve, reject) => {
     child.stdout.once('data', (data) => resolve({ title, marker, child, ...JSON.parse(data) }));
@@ -109,8 +110,17 @@ function start([title, hosts, extra = 'none'], index) {
   });
 }
 
+// Every row, including the ones inside the System processes group.
+const allRows = async () => {
+  const top = await ui.tree.getChildren();
+  return (await Promise.all(top.map(async (row) => (row.entry ? [row] : ui.tree.getChildren(row))))).flat();
+};
+const systemRows = async () => {
+  const group = (await ui.tree.getChildren()).find((row) => !row.entry);
+  return group ? ui.tree.getChildren(group) : [];
+};
 const alive = (s) => s.child.exitCode === null && s.child.signalCode === null;
-const rowsFor = async (s) => (await ui.tree.getChildren()).filter((item) => item.entry.pid === s.child.pid);
+const rowsFor = async (s) => (await allRows()).filter((item) => item.entry.pid === s.child.pid);
 const refresh = () => ui.commands['portMaster.refresh']();
 
 const hasIpv6 = () => new Promise((resolve) => {
@@ -129,7 +139,7 @@ async function main() {
 
   const servers = await Promise.all(specs.slice(0, 5).map(start));
   let began = Date.now();
-  await ui.tree.getChildren();
+  await allRows();
   say(`      first scan took ${Date.now() - began} ms`);
 
   const late = await start(specs[5], 5);
@@ -150,17 +160,33 @@ async function main() {
   check((await rowsFor(late))[0]?.entry.commandLine?.includes('café'), 'non-ASCII text survives');
   const udpServer = servers[4];
   check(!(await rowsFor(udpServer)).some((r) => r.entry.port === udpServer.udp), 'UDP port is not listed');
-  const all = (await ui.tree.getChildren()).map((item) => item.entry.port);
-  check(all.every((port, i) => i === 0 || all[i - 1] <= port), `all ${all.length} rows sorted by port`);
+  const top = await ui.tree.getChildren();
+  for (const [name, rows] of [['main', top.filter((r) => r.entry)], ['system', await systemRows()]]) {
+    const ports = rows.map((r) => r.entry.port);
+    check(ports.every((port, i) => i === 0 || ports[i - 1] <= port), `all ${ports.length} ${name} rows sorted by port`);
+  }
 
   ui.answer = undefined;
-  if (process.platform === 'win32') {
-    const system = (await ui.tree.getChildren()).filter((r) => ['System', 'svchost', 'lsass'].includes(r.entry.name));
-    check(system.length > 0 && !system.some((r) => r.contextValue.includes('stoppable')), 'system processes have no stop button');
-    ui.input = String(system[0]?.entry.port);
+  // Windows always has system listeners. On Linux, a copy of node under a system name stands in.
+  let fake;
+  if (process.platform === 'linux') {
+    const program = path.join(folder, 'systemd-e2e');
+    fs.symlinkSync(process.execPath, program);
+    fake = await start(['stand-in system process', '127.0.0.1', 'none', program], 6);
+    refresh();
+  }
+  if (process.platform !== 'darwin') {
+    const system = await systemRows();
+    const group = (await ui.tree.getChildren()).at(-1);
+    check(system.length > 0 && !group.entry && group.collapsibleState !== 2, `system group is last, with ${system.length} row(s)`);
+    check(!system.some((r) => r.contextValue.includes('stoppable')), 'system rows have no stop button');
+    const names = ['System', 'svchost', 'lsass', 'systemd-e2e'];
+    check(!(await ui.tree.getChildren()).some((r) => names.includes(r.entry?.name)), 'system rows are only in the group');
+    ui.input = String((fake ?? { ports: [system[0]?.entry.port] }).ports[0]);
     await ui.commands['portMaster.killPort']();
     check(ui.errors.pop()?.includes('system process') && ui.warnings.length === 0, 'kill port: refuses system processes');
   }
+  fake?.child.kill();
   await ui.commands['portMaster.stop']((await rowsFor(servers[0]))[0]);
   check(alive(servers[0]), 'cancel leaves the process running');
 
@@ -185,7 +211,7 @@ async function main() {
   refresh();
   await ui.commands['portMaster.pin']((await rowsFor(b))[0]);
   check(String(ui.pinned.workspaceValue) === String(b.ports[0]), 'pin: saved in the project settings');
-  const first = (await ui.tree.getChildren())[0];
+  const first = (await allRows())[0];
   check(first.entry.port === b.ports[0] && first.iconPath?.id === 'star-full', 'pinned port is listed first with a star');
   check(/\bpinned\b/.test(first.contextValue), 'pin: row offers Unpin');
   await ui.commands['portMaster.unpin'](first);
@@ -219,7 +245,7 @@ async function main() {
   for (let i = 0; i < 20 && !again; i++) {
     await new Promise((resolve) => setTimeout(resolve, 500));
     refresh();
-    again = (await ui.tree.getChildren()).find(
+    again = (await allRows()).find(
       (item) => item.entry.pid !== b.child.pid && item.entry.commandLine?.includes(b.marker),
     );
   }
