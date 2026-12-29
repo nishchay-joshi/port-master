@@ -1,6 +1,6 @@
 {
-  "name": "port-boss",
-  "displayName": "Port Boss",
+  "name": "port-master",
+  "displayName": "Port Master",
   "description": "See which processes are listening on your ports, and stop them.",
   "version": "0.1.0",
   "publisher": "nishchay",
@@ -21,92 +21,92 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "portBoss",
-          "title": "Port Boss",
+          "id": "portMaster",
+          "title": "Port Master",
           "icon": "media/icon.svg"
         }
       ]
     },
     "views": {
-      "portBoss": [
+      "portMaster": [
         {
-          "id": "portBoss.ports",
+          "id": "portMaster.ports",
           "name": "Listening Ports"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "portBoss.ports",
+        "view": "portMaster.ports",
         "contents": "Scanning…",
-        "when": "!portBoss.scanned"
+        "when": "!portMaster.scanned"
       },
       {
-        "view": "portBoss.ports",
+        "view": "portMaster.ports",
         "contents": "No listening ports found.",
-        "when": "portBoss.scanned"
+        "when": "portMaster.scanned"
       }
     ],
     "commands": [
       {
-        "command": "portBoss.refresh",
+        "command": "portMaster.refresh",
         "title": "Refresh Ports",
-        "category": "Port Boss",
+        "category": "Port Master",
         "icon": "$(refresh)"
       },
       {
-        "command": "portBoss.stop",
+        "command": "portMaster.stop",
         "title": "Stop Process",
-        "category": "Port Boss",
+        "category": "Port Master",
         "icon": "$(debug-stop)"
       },
       {
-        "command": "portBoss.killPort",
+        "command": "portMaster.killPort",
         "title": "Kill Port…",
-        "category": "Port Boss"
+        "category": "Port Master"
       },
       {
-        "command": "portBoss.restart",
+        "command": "portMaster.restart",
         "title": "Restart Process",
-        "category": "Port Boss",
+        "category": "Port Master",
         "icon": "$(debug-restart)"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "portBoss.refresh",
-          "when": "view == portBoss.ports",
+          "command": "portMaster.refresh",
+          "when": "view == portMaster.ports",
           "group": "navigation"
         }
       ],
       "view/item/context": [
         {
-          "command": "portBoss.restart",
-          "when": "view == portBoss.ports && viewItem == restartablePort",
+          "command": "portMaster.restart",
+          "when": "view == portMaster.ports && viewItem == restartablePort",
           "group": "inline@1"
         },
         {
-          "command": "portBoss.stop",
-          "when": "view == portBoss.ports && viewItem =~ /^(stoppable|restartable)Port$/",
+          "command": "portMaster.stop",
+          "when": "view == portMaster.ports && viewItem =~ /^(stoppable|restartable)Port$/",
           "group": "inline@2"
         }
       ],
       "commandPalette": [
         {
-          "command": "portBoss.stop",
+          "command": "portMaster.stop",
           "when": "false"
         },
         {
-          "command": "portBoss.restart",
+          "command": "portMaster.restart",
           "when": "false"
         }
       ]
     },
     "configuration": {
-      "title": "Port Boss",
+      "title": "Port Master",
       "properties": {
-        "portBoss.pinnedPorts": {
+        "portMaster.pinnedPorts": {
           "type": "array",
           "items": {
             "type": "integer",

@@ -1,10 +1,10 @@
-# Port Boss
+# Port Master
 
 A VS Code sidebar that lists listening TCP ports as `port · process · command line`, with a button to stop the process.
 
 ## Install
 
-    code --install-extension port-boss-0.1.0.vsix
+    code --install-extension port-master-0.1.0.vsix
 
 ## Develop
 
@@ -22,8 +22,8 @@ Press F5 to run it in a new VS Code window. `npm run package` rebuilds the .vsix
 | macOS   | lsof          | ps                | SIGTERM     |
 | Linux   | ss            | /proc             | SIGTERM     |
 
-- Ports listed in the `portBoss.pinnedPorts` setting appear first, with a star.
-- **Port Boss: Kill Port…** in the command palette stops whatever holds a port number.
+- Ports listed in the `portMaster.pinnedPorts` setting appear first, with a star.
+- **Port Master: Kill Port…** in the command palette stops whatever holds a port number.
 - Restart asks for a folder, then reruns the command there in a new terminal. The old environment
   variables are not restored, and on macOS arguments that contain spaces may not survive.
 - Rows show paths as file names. Hover a row for the full command line.

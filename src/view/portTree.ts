@@ -43,12 +43,12 @@ export class PortTree implements vscode.TreeDataProvider<PortItem> {
       return [];
     }
     this.entries ??= this.scanner.scan().catch((error: Error) => {
-      void vscode.window.showErrorMessage(`Port Boss couldn't list ports: ${error.message}`);
+      void vscode.window.showErrorMessage(`Port Master couldn't list ports: ${error.message}`);
       return [];
     });
     // Until the first scan finishes, the empty view says "Scanning…".
-    void this.entries.then(() => vscode.commands.executeCommand('setContext', 'portBoss.scanned', true));
-    const pinned = new Set(vscode.workspace.getConfiguration('portBoss').get<number[]>('pinnedPorts', []));
+    void this.entries.then(() => vscode.commands.executeCommand('setContext', 'portMaster.scanned', true));
+    const pinned = new Set(vscode.workspace.getConfiguration('portMaster').get<number[]>('pinnedPorts', []));
     // The sort is stable, so each half stays in port order.
     return [...(await this.entries)]
       .sort((a, b) => Number(pinned.has(b.port)) - Number(pinned.has(a.port)))

@@ -19,7 +19,7 @@ export function createScanner(platform: NodeJS.Platform = process.platform): Sca
   return {
     async scan() {
       if (!scanner) {
-        throw new Error(`Port Boss doesn't support ${platform}.`);
+        throw new Error(`Port Master doesn't support ${platform}.`);
       }
       return tidy(await scanner.scan());
     },

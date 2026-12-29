@@ -108,7 +108,7 @@ async function killPort(scanner: Scanner, tree: PortTree): Promise<void> {
   try {
     owners = (await scanner.scan()).filter((e) => e.port === port);
   } catch (error) {
-    void vscode.window.showErrorMessage(`Port Boss couldn't list ports: ${(error as Error).message}`);
+    void vscode.window.showErrorMessage(`Port Master couldn't list ports: ${(error as Error).message}`);
     return;
   }
   if (owners.length === 0) {
@@ -136,9 +136,9 @@ async function killPort(scanner: Scanner, tree: PortTree): Promise<void> {
 
 export function registerCommands(scanner: Scanner, tree: PortTree): vscode.Disposable[] {
   return [
-    vscode.commands.registerCommand('portBoss.refresh', () => tree.refresh()),
-    vscode.commands.registerCommand('portBoss.stop', (item?: PortItem) => item && stop(item.entry, scanner, tree)),
-    vscode.commands.registerCommand('portBoss.restart', (item?: PortItem) => item && restart(item.entry, scanner, tree)),
-    vscode.commands.registerCommand('portBoss.killPort', () => killPort(scanner, tree)),
+    vscode.commands.registerCommand('portMaster.refresh', () => tree.refresh()),
+    vscode.commands.registerCommand('portMaster.stop', (item?: PortItem) => item && stop(item.entry, scanner, tree)),
+    vscode.commands.registerCommand('portMaster.restart', (item?: PortItem) => item && restart(item.entry, scanner, tree)),
+    vscode.commands.registerCommand('portMaster.killPort', () => killPort(scanner, tree)),
   ];
 }

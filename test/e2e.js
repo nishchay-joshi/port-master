@@ -62,7 +62,7 @@ Module._load = function (request, ...rest) {
 };
 
 // ---- test servers ----
-const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'port boss e2e '));
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'port master e2e '));
 const script = path.join(folder, 'server.js');
 fs.writeFileSync(script, `
 const net = require('node:net');
@@ -103,7 +103,7 @@ function start([title, hosts, extra = 'none'], index) {
 
 const alive = (s) => s.child.exitCode === null && s.child.signalCode === null;
 const rowsFor = async (s) => (await ui.tree.getChildren()).filter((item) => item.entry.pid === s.child.pid);
-const refresh = () => ui.commands['portBoss.refresh']();
+const refresh = () => ui.commands['portMaster.refresh']();
 
 const hasIpv6 = () => new Promise((resolve) => {
   const server = require('node:net').createServer();
@@ -112,7 +112,7 @@ const hasIpv6 = () => new Promise((resolve) => {
 });
 
 async function main() {
-  say(`Port Boss end-to-end, ${os.type()} ${os.release()}, Node ${process.version}`);
+  say(`Port Master end-to-end, ${os.type()} ${os.release()}, Node ${process.version}`);
   if (!(await hasIpv6())) {
     say('NOTE  no IPv6 here: the IPv6 servers listen on IPv4 instead');
     specs[1][1] = specs[2][1] = '127.0.0.1';
@@ -146,7 +146,7 @@ async function main() {
   check(all.every((port, i) => i === 0 || all[i - 1] <= port), `all ${all.length} rows sorted by port`);
 
   ui.answer = undefined;
-  await ui.commands['portBoss.stop']((await rowsFor(servers[0]))[0]);
+  await ui.commands['portMaster.stop']((await rowsFor(servers[0]))[0]);
   check(alive(servers[0]), 'cancel leaves the process running');
 
   ui.answer = 'Stop';
@@ -154,14 +154,14 @@ async function main() {
     const [item] = await rowsFor(s);
     if (!item) continue;
     ui.warnings.length = 0;
-    await ui.commands['portBoss.stop'](item);
+    await ui.commands['portMaster.stop'](item);
     check(s.ports.every((port) => ui.warnings[0]?.includes(String(port))), `${s.title}: confirmation names its ports`);
     check(!alive(s), `${s.title}: process stopped`);
     check((await rowsFor(s)).length === 0, `${s.title}: removed from the list`);
     check(servers.slice(servers.indexOf(s) + 1).every(alive), `${s.title}: other test servers untouched`);
     if (s === servers[0]) {
       ui.infos.length = 0;
-      await ui.commands['portBoss.stop'](item);
+      await ui.commands['portMaster.stop'](item);
       check(ui.infos[0]?.includes('no longer listening'), 'stale row is detected, nothing killed');
     }
   }
@@ -175,23 +175,23 @@ async function main() {
 
   ui.input = String(a.ports[0]);
   ui.answer = undefined;
-  await ui.commands['portBoss.killPort']();
+  await ui.commands['portMaster.killPort']();
   check(alive(a), 'kill port: cancel leaves the process running');
   ui.answer = 'Stop';
-  await ui.commands['portBoss.killPort']();
+  await ui.commands['portMaster.killPort']();
   check(!alive(a) && alive(b), 'kill port: stops only the owner of that port');
   ui.infos.length = 0;
-  await ui.commands['portBoss.killPort']();
+  await ui.commands['portMaster.killPort']();
   check(ui.infos[0]?.includes('Nothing is listening'), 'kill port: says when a port is free');
 
   const [row] = await rowsFor(b);
   check(row.contextValue === 'restartablePort', 'restart button shown');
   ui.folder = undefined;
-  await ui.commands['portBoss.restart'](row);
+  await ui.commands['portMaster.restart'](row);
   check(alive(b) && ui.terminals.length === 0, 'restart: closing the folder picker does nothing');
   ui.folder = os.tmpdir();
   ui.answer = 'Restart';
-  await ui.commands['portBoss.restart'](row);
+  await ui.commands['portMaster.restart'](row);
   check(!alive(b), 'restart: old process stopped');
   let again;
   for (let i = 0; i < 20 && !again; i++) {
@@ -211,7 +211,7 @@ async function main() {
 
   if (!keep) return;
   if (process.platform === 'win32') {
-    const vsix = path.join(root, 'port-boss-0.1.0.vsix');
+    const vsix = path.join(root, 'port-master-0.1.0.vsix');
     const install = spawnSync(`code --install-extension "${vsix}" --force`, { shell: true, encoding: 'utf8' });
     say(install.status === 0 ? 'Extension installed in VS Code.' : `Install failed: ${install.stderr || install.error}`);
   }
