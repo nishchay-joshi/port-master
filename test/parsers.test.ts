@@ -4,6 +4,7 @@ import { tidy } from '../src/scanners';
 import { parseSs } from '../src/scanners/linux';
 import { parseLsof, parsePs } from '../src/scanners/mac';
 import { parseNetstat, parseProcesses } from '../src/scanners/windows';
+import { shorten } from '../src/view/shorten';
 
 test('netstat: keeps only listening TCP rows, IPv4 and IPv6', () => {
   const output = [
@@ -57,4 +58,14 @@ test('ss: shared sockets and ports with no visible owner', () => {
     { port: 3000, pid: 812, name: 'node' },
     { port: 3000, pid: 813, name: 'node' },
   ]);
+});
+
+test('row labels: paths become file names, flags stay', () => {
+  assert.equal(
+    shorten('C:\\Users\\a\\node.exe "C:\\Temp\\my app\\server.js" --port 3000'),
+    'node server.js --port 3000',
+  );
+  assert.equal(shorten('"C:\\Program Files\\x\\app.exe" /silent'), 'app /silent');
+  assert.equal(shorten('/usr/bin/node --config=/etc/a/b.json "two words"'), 'node --config=b.json "two words"');
+  assert.equal(shorten('unavailable'), 'unavailable');
 });

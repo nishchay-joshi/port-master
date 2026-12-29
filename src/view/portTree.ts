@@ -1,11 +1,12 @@
 import * as vscode from 'vscode';
 import { PortEntry, Scanner } from '../scanners/types';
+import { shorten } from './shorten';
 
 export class PortItem extends vscode.TreeItem {
   constructor(readonly entry: PortEntry) {
     const name = entry.name ?? 'unknown';
     const command = entry.commandLine ?? 'unavailable';
-    super(`${entry.port} · ${name} · ${command}`);
+    super(`${entry.port} · ${name} · ${shorten(command)}`);
     this.tooltip = `Port ${entry.port}\nProcess: ${name}\nPID: ${entry.pid ?? 'unavailable'}\n\n${command}`;
     // Only rows with a known process get the stop button.
     this.contextValue = entry.pid === undefined ? 'port' : 'stoppablePort';
