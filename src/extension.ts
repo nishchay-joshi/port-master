@@ -9,5 +9,10 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.window.registerTreeDataProvider('portBoss.ports', tree),
     ...registerCommands(scanner, tree),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration('portBoss.pinnedPorts')) {
+        tree.redraw();
+      }
+    }),
   );
 }

@@ -3,10 +3,13 @@ import { PortEntry, Scanner } from '../scanners/types';
 import { shorten } from './shorten';
 
 export class PortItem extends vscode.TreeItem {
-  constructor(readonly entry: PortEntry) {
+  constructor(readonly entry: PortEntry, pinned = false) {
     const name = entry.name ?? 'unknown';
     const command = entry.commandLine ?? 'unavailable';
     super(`${entry.port} · ${name} · ${shorten(command)}`);
+    if (pinned) {
+      this.iconPath = new vscode.ThemeIcon('star-full');
+    }
     this.tooltip = `Port ${entry.port}\nProcess: ${name}\nPID: ${entry.pid ?? 'unavailable'}\n\n${command}`;
     // Only rows with a known process get the stop button.
     this.contextValue = entry.pid === undefined ? 'port' : 'stoppablePort';
@@ -25,6 +28,11 @@ export class PortTree implements vscode.TreeDataProvider<PortItem> {
     this.changed.fire();
   }
 
+  /** Reorders the rows without scanning again. */
+  redraw(): void {
+    this.changed.fire();
+  }
+
   getTreeItem(item: PortItem): vscode.TreeItem {
     return item;
   }
@@ -40,6 +48,10 @@ export class PortTree implements vscode.TreeDataProvider<PortItem> {
     });
     // Until the first scan finishes, the empty view says "Scanning…".
     void this.entries.then(() => vscode.commands.executeCommand('setContext', 'portBoss.scanned', true));
-    return (await this.entries).map((entry) => new PortItem(entry));
+    const pinned = new Set(vscode.workspace.getConfiguration('portBoss').get<number[]>('pinnedPorts', []));
+    // The sort is stable, so each half stays in port order.
+    return [...(await this.entries)]
+      .sort((a, b) => Number(pinned.has(b.port)) - Number(pinned.has(a.port)))
+      .map((entry) => new PortItem(entry, pinned.has(entry.port)));
   }
 }
