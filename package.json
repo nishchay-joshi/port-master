@@ -59,6 +59,11 @@
         "title": "Stop Process",
         "category": "Port Boss",
         "icon": "$(debug-stop)"
+      },
+      {
+        "command": "portBoss.killPort",
+        "title": "Kill Port…",
+        "category": "Port Boss"
       }
     ],
     "menus": {

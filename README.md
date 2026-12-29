@@ -23,6 +23,7 @@ Press F5 to run it in a new VS Code window. `npm run package` rebuilds the .vsix
 | Linux   | ss            | /proc             | SIGTERM     |
 
 - Ports listed in the `portBoss.pinnedPorts` setting appear first, with a star.
+- **Port Boss: Kill Port…** in the command palette stops whatever holds a port number.
 - Rows show paths as file names. Hover a row for the full command line.
 - The list updates when you first open it, when you press refresh and after you stop a process.
 - Stopping asks first, and closes every port that process holds.
