@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
 import * as vscode from 'vscode';
+import { isProtected } from './protected';
 import { relaunch } from './relaunch';
 import { PortEntry, Scanner } from './scanners/types';
 import { system32 } from './scanners/windows';
@@ -26,6 +27,10 @@ async function stop(
 ): Promise<boolean> {
   const { port, pid, name = 'unknown' } = entry;
   if (pid === undefined) {
+    return false;
+  }
+  if (isProtected(entry)) {
+    void vscode.window.showErrorMessage(`Port ${port} belongs to ${name}, a system process. Port Master won't stop it.`);
     return false;
   }
   let stopped = false;

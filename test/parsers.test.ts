@@ -1,5 +1,6 @@
 import * as assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { isProtected } from '../src/protected';
 import { tidy } from '../src/scanners';
 import { parseSs } from '../src/scanners/linux';
 import { parseLsof, parsePs } from '../src/scanners/mac';
@@ -68,4 +69,14 @@ test('row labels: paths become file names, flags stay', () => {
   assert.equal(shorten('"C:\\Program Files\\x\\app.exe" /silent'), 'app /silent');
   assert.equal(shorten('/usr/bin/node --config=/etc/a/b.json "two words"'), 'node --config=b.json "two words"');
   assert.equal(shorten('unavailable'), 'unavailable');
+});
+
+test('protected processes, per platform', () => {
+  assert.ok(isProtected({ port: 445, pid: 4, name: 'System' }, 'win32'));
+  assert.ok(isProtected({ port: 135, pid: 900, name: 'svchost' }, 'win32'));
+  assert.ok(isProtected({ port: 53, pid: 300, name: 'systemd-resolve' }, 'linux'));
+  assert.ok(isProtected({ port: 22, pid: 1, name: 'launchd' }, 'darwin'));
+  assert.ok(!isProtected({ port: 3000, pid: 812, name: 'node' }, 'win32'));
+  assert.ok(!isProtected({ port: 5432, pid: 813, name: 'postgres' }, 'linux'));
+  assert.ok(!isProtected({ port: 80, name: undefined }, 'linux'));
 });

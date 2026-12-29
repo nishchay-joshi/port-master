@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { isProtected } from '../protected';
 import { PortEntry, Scanner } from '../scanners/types';
 import { shorten } from './shorten';
 
@@ -10,9 +11,19 @@ export class PortItem extends vscode.TreeItem {
     if (pinned) {
       this.iconPath = new vscode.ThemeIcon('star-full');
     }
-    this.tooltip = `Port ${entry.port}\nProcess: ${name}\nPID: ${entry.pid ?? 'unavailable'}\n\n${command}`;
+    const locked = isProtected(entry);
+    const note = locked ? '\nSystem process, so it can\'t be stopped from here' : '';
+    this.tooltip = `Port ${entry.port}\nProcess: ${name}\nPID: ${entry.pid ?? 'unavailable'}${note}\n\n${command}`;
+    // Words that package.json matches to decide which buttons a row gets.
     // Stop needs a known process. Restart also needs its command line.
-    this.contextValue = entry.pid === undefined ? 'port' : entry.commandLine ? 'restartablePort' : 'stoppablePort';
+    const flags = ['port'];
+    if (entry.pid !== undefined && !locked) {
+      flags.push('stoppable');
+      if (entry.commandLine) {
+        flags.push('restartable');
+      }
+    }
+    this.contextValue = flags.join(' ');
   }
 }
 

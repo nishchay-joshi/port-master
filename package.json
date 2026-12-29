@@ -83,12 +83,12 @@
       "view/item/context": [
         {
           "command": "portMaster.restart",
-          "when": "view == portMaster.ports && viewItem == restartablePort",
+          "when": "view == portMaster.ports && viewItem =~ /\\brestartable\\b/",
           "group": "inline@1"
         },
         {
           "command": "portMaster.stop",
-          "when": "view == portMaster.ports && viewItem =~ /^(stoppable|restartable)Port$/",
+          "when": "view == portMaster.ports && viewItem =~ /\\bstoppable\\b/",
           "group": "inline@2"
         }
       ],

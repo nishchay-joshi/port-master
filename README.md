@@ -8,6 +8,7 @@ See which processes are listening on your TCP ports, then stop or restart them w
 - **Stop a process:** always asks first, and names every port that will close.
 - **Kill Port:** run **Port Master: Kill Port…** from the command palette and type a port number.
 - **Pinned ports:** your project's ports are listed first, marked with a star.
+- **Protected system processes:** ones your computer needs, such as `svchost` or `systemd`, have no stop or restart button, and Kill Port refuses them.
 - **Restart:** choose a folder, confirm, and the command runs again in a new terminal.
 
 ## Getting started
@@ -48,6 +49,7 @@ Linux needs `ss` (from `iproute2`) installed.
 - On Windows the process is force-closed, so it cannot save or clean up first.
 - On macOS and Linux a process may ignore the request. Port Master tells you if it is still listening.
 - Only the listening process is stopped. A wrapper such as `npm` or `nodemon` may stay running or start it again.
+- The protected list covers common system processes, not every important one. Databases and other services can still be stopped.
 - A Docker published port belongs to Docker's own process. Stopping it can disrupt Docker.
 
 **Restarting**

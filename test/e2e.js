@@ -136,7 +136,7 @@ async function main() {
     check(String(found) === String(wanted), `${s.title}: ports ${wanted} listed once each (got ${found})`);
     check(rows.length > 0 && rows.every((r) => r.entry.name === 'node'), `${s.title}: process name is node`);
     check(rows.every((r) => r.entry.commandLine?.includes(s.marker)), `${s.title}: command line shown`);
-    check(rows.every((r) => r.contextValue === 'restartablePort'), `${s.title}: has restart and stop buttons`);
+    check(rows.every((r) => /\bstoppable restartable\b/.test(r.contextValue)), `${s.title}: has restart and stop buttons`);
     if (rows[0]) say(`      row: ${rows[0].label}`);
   }
   check((await rowsFor(late))[0]?.entry.commandLine?.includes('café'), 'non-ASCII text survives');
@@ -146,6 +146,13 @@ async function main() {
   check(all.every((port, i) => i === 0 || all[i - 1] <= port), `all ${all.length} rows sorted by port`);
 
   ui.answer = undefined;
+  if (process.platform === 'win32') {
+    const system = (await ui.tree.getChildren()).filter((r) => ['System', 'svchost', 'lsass'].includes(r.entry.name));
+    check(system.length > 0 && !system.some((r) => r.contextValue.includes('stoppable')), 'system processes have no stop button');
+    ui.input = String(system[0]?.entry.port);
+    await ui.commands['portMaster.killPort']();
+    check(ui.errors.pop()?.includes('system process') && ui.warnings.length === 0, 'kill port: refuses system processes');
+  }
   await ui.commands['portMaster.stop']((await rowsFor(servers[0]))[0]);
   check(alive(servers[0]), 'cancel leaves the process running');
 
@@ -185,7 +192,7 @@ async function main() {
   check(ui.infos[0]?.includes('Nothing is listening'), 'kill port: says when a port is free');
 
   const [row] = await rowsFor(b);
-  check(row.contextValue === 'restartablePort', 'restart button shown');
+  check(row.contextValue.includes('restartable'), 'restart button shown');
   ui.folder = undefined;
   await ui.commands['portMaster.restart'](row);
   check(alive(b) && ui.terminals.length === 0, 'restart: closing the folder picker does nothing');
