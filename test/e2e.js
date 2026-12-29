@@ -259,7 +259,7 @@ async function main() {
 
   if (!keep) return;
   if (process.platform === 'win32') {
-    const vsix = path.join(root, 'port-master-0.1.0.vsix');
+    const vsix = path.join(root, `port-master-${require('../package.json').version}.vsix`);
     const install = spawnSync(`code --install-extension "${vsix}" --force`, { shell: true, encoding: 'utf8' });
     say(install.status === 0 ? 'Extension installed in VS Code.' : `Install failed: ${install.stderr || install.error}`);
   }
