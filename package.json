@@ -64,6 +64,12 @@
         "command": "portBoss.killPort",
         "title": "Kill Port…",
         "category": "Port Boss"
+      },
+      {
+        "command": "portBoss.restart",
+        "title": "Restart Process",
+        "category": "Port Boss",
+        "icon": "$(debug-restart)"
       }
     ],
     "menus": {
@@ -76,14 +82,23 @@
       ],
       "view/item/context": [
         {
+          "command": "portBoss.restart",
+          "when": "view == portBoss.ports && viewItem == restartablePort",
+          "group": "inline@1"
+        },
+        {
           "command": "portBoss.stop",
-          "when": "view == portBoss.ports && viewItem == stoppablePort",
-          "group": "inline"
+          "when": "view == portBoss.ports && viewItem =~ /^(stoppable|restartable)Port$/",
+          "group": "inline@2"
         }
       ],
       "commandPalette": [
         {
           "command": "portBoss.stop",
+          "when": "false"
+        },
+        {
+          "command": "portBoss.restart",
           "when": "false"
         }
       ]

@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
 import * as vscode from 'vscode';
+import { relaunch } from './relaunch';
 import { PortEntry, Scanner } from './scanners/types';
 import { system32 } from './scanners/windows';
 import { PortItem, PortTree } from './view/portTree';
@@ -16,35 +17,79 @@ async function kill(pid: number): Promise<void> {
   }
 }
 
-async function stop(entry: PortEntry, scanner: Scanner, tree: PortTree): Promise<void> {
+/** Asks, then stops the process. Resolves to true only if it was stopped. */
+async function stop(
+  entry: PortEntry,
+  scanner: Scanner,
+  tree: PortTree,
+  ask = { verb: 'Stop', note: '' },
+): Promise<boolean> {
   const { port, pid, name = 'unknown' } = entry;
   if (pid === undefined) {
-    return;
+    return false;
   }
+  let stopped = false;
   try {
     const current = await scanner.scan();
     // The list may be old: the process could have exited and its PID been reused.
     if (!current.some((e) => e.pid === pid && e.port === port && (e.name ?? 'unknown') === name)) {
       void vscode.window.showInformationMessage(`${name} is no longer listening on port ${port}.`);
       tree.refresh();
-      return;
+      return false;
     }
     const ports = current.filter((e) => e.pid === pid).map((e) => e.port);
     const choice = await vscode.window.showWarningMessage(
-      `Stop ${name} (PID ${pid})?`,
-      { modal: true, detail: `This closes port${ports.length > 1 ? 's' : ''} ${ports.join(', ')}.` },
-      'Stop',
+      `${ask.verb} ${name} (PID ${pid})?`,
+      { modal: true, detail: `This closes port${ports.length > 1 ? 's' : ''} ${ports.join(', ')}.${ask.note}` },
+      ask.verb,
     );
-    if (choice !== 'Stop') {
-      return;
+    if (choice !== ask.verb) {
+      return false;
     }
     await kill(pid);
-    // Give the process a moment to release its ports before listing again.
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    // Wait up to 5 seconds for the process to release its ports.
+    for (let attempt = 0; attempt < 10 && !stopped; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      stopped = !(await scanner.scan()).some((e) => e.pid === pid);
+    }
+    if (!stopped) {
+      void vscode.window.showErrorMessage(`${name} (PID ${pid}) is still listening.`);
+    }
   } catch (error) {
     void vscode.window.showErrorMessage(`Couldn't stop ${name} (PID ${pid}): ${(error as Error).message}`);
   }
   tree.refresh();
+  return stopped;
+}
+
+async function restart(entry: PortEntry, scanner: Scanner, tree: PortTree): Promise<void> {
+  const { pid, commandLine, name = 'unknown' } = entry;
+  if (pid === undefined || !commandLine) {
+    return;
+  }
+  const folders = await vscode.window.showOpenDialog({
+    title: `Folder to restart ${name} in`,
+    openLabel: 'Restart here',
+    canSelectFiles: false,
+    canSelectFolders: true,
+    canSelectMany: false,
+    defaultUri: vscode.workspace.workspaceFolders?.[0]?.uri,
+  });
+  if (!folders?.[0]) {
+    return;
+  }
+  const cwd = folders[0];
+  try {
+    const launch = await relaunch(pid, commandLine);
+    const note = `\n\nThen runs this in ${cwd.fsPath}, without the old environment variables:\n${commandLine}`;
+    if (await stop(entry, scanner, tree, { verb: 'Restart', note })) {
+      vscode.window.createTerminal({ name: `Port ${entry.port}`, cwd, ...launch }).show();
+      // Give the server a moment to start listening again.
+      setTimeout(() => tree.refresh(), 2000);
+    }
+  } catch (error) {
+    void vscode.window.showErrorMessage(`Couldn't restart ${name}: ${(error as Error).message}`);
+  }
 }
 
 async function killPort(scanner: Scanner, tree: PortTree): Promise<void> {
@@ -93,6 +138,7 @@ export function registerCommands(scanner: Scanner, tree: PortTree): vscode.Dispo
   return [
     vscode.commands.registerCommand('portBoss.refresh', () => tree.refresh()),
     vscode.commands.registerCommand('portBoss.stop', (item?: PortItem) => item && stop(item.entry, scanner, tree)),
+    vscode.commands.registerCommand('portBoss.restart', (item?: PortItem) => item && restart(item.entry, scanner, tree)),
     vscode.commands.registerCommand('portBoss.killPort', () => killPort(scanner, tree)),
   ];
 }

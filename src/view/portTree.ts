@@ -11,8 +11,8 @@ export class PortItem extends vscode.TreeItem {
       this.iconPath = new vscode.ThemeIcon('star-full');
     }
     this.tooltip = `Port ${entry.port}\nProcess: ${name}\nPID: ${entry.pid ?? 'unavailable'}\n\n${command}`;
-    // Only rows with a known process get the stop button.
-    this.contextValue = entry.pid === undefined ? 'port' : 'stoppablePort';
+    // Stop needs a known process. Restart also needs its command line.
+    this.contextValue = entry.pid === undefined ? 'port' : entry.commandLine ? 'restartablePort' : 'stoppablePort';
   }
 }
 
