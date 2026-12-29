@@ -21,13 +21,19 @@ const check = (ok, what) => {
 };
 
 // ---- stand-in for the VS Code API ----
-const ui = { answer: 'Stop', warnings: [], infos: [], errors: [], commands: {}, pinned: [], input: '', folder: os.tmpdir(), terminals: [] };
+const ui = { answer: 'Stop', warnings: [], infos: [], errors: [], commands: {}, pinned: {}, input: '', folder: os.tmpdir(), terminals: [] };
 const vscode = {
   TreeItem: class { constructor(label) { this.label = label; } },
   EventEmitter: class { event = () => {}; fire() {} },
+  ConfigurationTarget: { Global: 'globalValue', Workspace: 'workspaceValue' },
   ThemeIcon: class { constructor(id) { this.id = id; } },
   workspace: {
-    getConfiguration: () => ({ get: () => ui.pinned }),
+    getConfiguration: () => ({
+      get: (_, fallback) => ui.pinned.workspaceValue ?? ui.pinned.globalValue ?? fallback,
+      inspect: () => ui.pinned,
+      update: async (_, value, target) => { ui.pinned[target] = value; },
+    }),
+    workspaceFolders: [{ uri: { fsPath: os.tmpdir() } }],
     onDidChangeConfiguration: () => ({}),
   },
   window: {
@@ -175,10 +181,17 @@ async function main() {
   // ---- pinned ports, kill by port, restart ----
   const [a, b] = await Promise.all([specs[0], specs[5]].map(start));
   refresh();
-  ui.pinned = [b.ports[0]];
+  await ui.commands['portMaster.pin']((await rowsFor(b))[0]);
+  check(String(ui.pinned.workspaceValue) === String(b.ports[0]), 'pin: saved in the project settings');
   const first = (await ui.tree.getChildren())[0];
   check(first.entry.port === b.ports[0] && first.iconPath?.id === 'star-full', 'pinned port is listed first with a star');
-  ui.pinned = [];
+  check(/\bpinned\b/.test(first.contextValue), 'pin: row offers Unpin');
+  await ui.commands['portMaster.unpin'](first);
+  check(ui.pinned.workspaceValue.length === 0 && !(await rowsFor(b))[0].iconPath, 'unpin: star removed');
+  ui.pinned = { globalValue: [1] };
+  await ui.commands['portMaster.pin']((await rowsFor(b))[0]);
+  check(ui.pinned.globalValue.length === 2 && !ui.pinned.workspaceValue, 'pin: adds to an existing user list');
+  ui.pinned = {};
 
   ui.input = String(a.ports[0]);
   ui.answer = undefined;

@@ -139,11 +139,32 @@ async function killPort(scanner: Scanner, tree: PortTree): Promise<void> {
   await stop(target, scanner, tree);
 }
 
+async function setPinned(port: number, pinned: boolean): Promise<void> {
+  const config = vscode.workspace.getConfiguration('portMaster');
+  const ports = config.get<number[]>('pinnedPorts', []).filter((p) => p !== port);
+  // Edit the list where it already lives. A new list goes in the open project.
+  const existing = config.inspect<number[]>('pinnedPorts');
+  const inProject =
+    existing?.workspaceValue !== undefined ||
+    (existing?.globalValue === undefined && Boolean(vscode.workspace.workspaceFolders?.length));
+  try {
+    await config.update(
+      'pinnedPorts',
+      pinned ? [...ports, port].sort((a, b) => a - b) : ports,
+      inProject ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global,
+    );
+  } catch (error) {
+    void vscode.window.showErrorMessage(`Couldn't save pinned ports: ${(error as Error).message}`);
+  }
+}
+
 export function registerCommands(scanner: Scanner, tree: PortTree): vscode.Disposable[] {
   return [
     vscode.commands.registerCommand('portMaster.refresh', () => tree.refresh()),
     vscode.commands.registerCommand('portMaster.stop', (item?: PortItem) => item && stop(item.entry, scanner, tree)),
     vscode.commands.registerCommand('portMaster.restart', (item?: PortItem) => item && restart(item.entry, scanner, tree)),
+    vscode.commands.registerCommand('portMaster.pin', (item?: PortItem) => item && setPinned(item.entry.port, true)),
+    vscode.commands.registerCommand('portMaster.unpin', (item?: PortItem) => item && setPinned(item.entry.port, false)),
     vscode.commands.registerCommand('portMaster.killPort', () => killPort(scanner, tree)),
   ];
 }

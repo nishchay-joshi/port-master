@@ -16,7 +16,7 @@ export class PortItem extends vscode.TreeItem {
     this.tooltip = `Port ${entry.port}\nProcess: ${name}\nPID: ${entry.pid ?? 'unavailable'}${note}\n\n${command}`;
     // Words that package.json matches to decide which buttons a row gets.
     // Stop needs a known process. Restart also needs its command line.
-    const flags = ['port'];
+    const flags = [pinned ? 'pinned' : 'unpinned'];
     if (entry.pid !== undefined && !locked) {
       flags.push('stoppable');
       if (entry.commandLine) {

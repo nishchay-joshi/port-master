@@ -70,6 +70,16 @@
         "title": "Restart Process",
         "category": "Port Master",
         "icon": "$(debug-restart)"
+      },
+      {
+        "command": "portMaster.pin",
+        "title": "Pin Port",
+        "category": "Port Master"
+      },
+      {
+        "command": "portMaster.unpin",
+        "title": "Unpin Port",
+        "category": "Port Master"
       }
     ],
     "menus": {
@@ -90,6 +100,16 @@
           "command": "portMaster.stop",
           "when": "view == portMaster.ports && viewItem =~ /\\bstoppable\\b/",
           "group": "inline@2"
+        },
+        {
+          "command": "portMaster.pin",
+          "when": "view == portMaster.ports && viewItem =~ /\\bunpinned\\b/",
+          "group": "pin"
+        },
+        {
+          "command": "portMaster.unpin",
+          "when": "view == portMaster.ports && viewItem =~ /\\bpinned\\b/",
+          "group": "pin"
         }
       ],
       "commandPalette": [
@@ -99,6 +119,14 @@
         },
         {
           "command": "portMaster.restart",
+          "when": "false"
+        },
+        {
+          "command": "portMaster.pin",
+          "when": "false"
+        },
+        {
+          "command": "portMaster.unpin",
           "when": "false"
         }
       ]
