@@ -2,7 +2,8 @@
   "name": "port-master",
   "displayName": "Port Master",
   "description": "See which processes are listening on your ports, then stop or restart them.",
-  "version": "0.1.0",
+  "icon": "media/icon.png",
+  "version": "0.1.1",
   "publisher": "nishchay-joshi",
   "license": "MIT",
   "engines": {

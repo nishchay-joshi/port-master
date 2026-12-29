@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Added a marketplace icon
+
 ## 0.1.0
 
 First release.

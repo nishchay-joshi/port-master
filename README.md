@@ -71,6 +71,10 @@ Port Master has no telemetry and sends nothing over the network. Command lines c
 
 Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and tests.
 
+## Credits
+
+Extension icon: ["Serial Port"](https://thenounproject.com/icon/serial-port-6668572/) by Anditii Creative from [Noun Project](https://thenounproject.com), used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes: recolored, slightly thicker lines, and a navy background.
+
 ## License
 
 [MIT](LICENSE)
