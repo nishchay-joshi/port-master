@@ -9,3 +9,4 @@ tsconfig.json
 **/*.map
 run-e2e.cmd
 e2e-result.txt
+.github/**

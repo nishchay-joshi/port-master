@@ -68,7 +68,9 @@ Module._load = function (request, ...rest) {
 };
 
 // ---- test servers ----
-const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'port master e2e '));
+// Restart can't keep paths with spaces intact on macOS (see the README limits).
+const prefix = process.platform === 'darwin' ? 'port-master-e2e-' : 'port master e2e ';
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 const script = path.join(folder, 'server.js');
 fs.writeFileSync(script, `
 const net = require('node:net');
