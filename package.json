@@ -1,0 +1,95 @@
+{
+  "name": "port-boss",
+  "displayName": "Port Boss",
+  "description": "See which processes are listening on your ports, and stop them.",
+  "version": "0.1.0",
+  "publisher": "nishchay",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "portBoss",
+          "title": "Port Boss",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "portBoss": [
+        {
+          "id": "portBoss.ports",
+          "name": "Listening Ports"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "portBoss.ports",
+        "contents": "No listening ports found."
+      }
+    ],
+    "commands": [
+      {
+        "command": "portBoss.refresh",
+        "title": "Refresh Ports",
+        "category": "Port Boss",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "portBoss.stop",
+        "title": "Stop Process",
+        "category": "Port Boss",
+        "icon": "$(debug-stop)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "portBoss.refresh",
+          "when": "view == portBoss.ports",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "portBoss.stop",
+          "when": "view == portBoss.ports && viewItem == stoppablePort",
+          "group": "inline"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "portBoss.stop",
+          "when": "false"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "test": "node esbuild.js --test && node --test out-test/parsers.test.js",
+    "package": "npm run check && npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

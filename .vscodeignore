@@ -1,0 +1,11 @@
+.vscode/**
+node_modules/**
+src/**
+test/**
+out-test/**
+esbuild.js
+tsconfig.json
+.gitignore
+**/*.map
+run-e2e.cmd
+e2e-result.txt
