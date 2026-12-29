@@ -1,5 +1,17 @@
+# Dependencies and build output
 node_modules/
 dist/
 out-test/
 *.vsix
+*.tsbuildinfo
+.vscode-test/
+
+# Test results and logs
 e2e-result.txt
+*.log
+
+# Secrets and OS files
+.env
+.env.*
+.DS_Store
+Thumbs.db
