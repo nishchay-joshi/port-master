@@ -1,10 +1,9 @@
 {
   "name": "port-master",
   "displayName": "Port Master",
-  "description": "See which processes are listening on your ports, and stop them.",
+  "description": "See which processes are listening on your ports, then stop or restart them.",
   "version": "0.1.0",
-  "publisher": "nishchay",
-  "private": true,
+  "publisher": "nishchay-joshi",
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -132,5 +131,21 @@
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nishchay-joshi/port-master.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nishchay-joshi/port-master/issues"
+  },
+  "homepage": "https://github.com/nishchay-joshi/port-master#readme",
+  "keywords": [
+    "port",
+    "kill port",
+    "localhost",
+    "process",
+    "dev server",
+    "EADDRINUSE"
+  ]
 }
