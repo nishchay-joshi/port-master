@@ -11,5 +11,4 @@ run-e2e.cmd
 e2e-result.txt
 .github/**
 CONTRIBUTING.md
-CODE_OF_CONDUCT.md
 SECURITY.md
