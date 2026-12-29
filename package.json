@@ -4,6 +4,7 @@
   "description": "See which processes are listening on your ports, then stop or restart them.",
   "version": "0.1.0",
   "publisher": "nishchay-joshi",
+  "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"
   },

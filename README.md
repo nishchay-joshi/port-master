@@ -70,3 +70,7 @@ Port Master has no telemetry and sends nothing over the network. Command lines c
     npm run package     # build the .vsix
 
 Press F5 to run the extension in a new VS Code window. On Windows, `run-e2e.cmd` runs the end-to-end test, installs the packaged `.vsix` and leaves test servers running.
+
+## License
+
+[MIT](LICENSE)
