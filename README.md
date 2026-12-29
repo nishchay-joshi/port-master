@@ -1,32 +1,72 @@
 # Port Master
 
-A VS Code sidebar that lists listening TCP ports as `port · process · command line`, with a button to stop the process.
+See which processes are listening on your TCP ports, then stop or restart them without leaving VS Code.
 
-## Install
+## Features
 
-    code --install-extension port-master-0.1.0.vsix
+- **Port list in the sidebar:** each row shows `port · process · command`. Hover for the PID and full command line.
+- **Stop a process:** always asks first, and names every port that will close.
+- **Kill Port:** run **Port Master: Kill Port…** from the command palette and type a port number.
+- **Pinned ports:** your project's ports are listed first, marked with a star.
+- **Restart:** choose a folder, confirm, and the command runs again in a new terminal.
 
-## Develop
+## Getting started
+
+1. Click the plug icon in the activity bar.
+2. Hover a row to see the restart and stop buttons.
+3. Press the refresh button to update the list.
+
+## Settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| `portMaster.pinnedPorts` | `[]` | Ports to list first |
+
+```json
+"portMaster.pinnedPorts": [3000, 5173, 8000]
+```
+
+## Platform support
+
+| OS      | Ports from | Command line from | Stop with     | Tested |
+|---------|------------|-------------------|---------------|--------|
+| Windows | netstat    | PowerShell        | `taskkill /F` | Automated end-to-end test |
+| Linux   | ss         | /proc             | `SIGTERM`     | Automated end-to-end test, outside VS Code |
+| macOS   | lsof       | ps                | `SIGTERM`     | Parsing tests only, not yet run on a Mac |
+
+Linux needs `ss` (from `iproute2`) installed.
+
+## Limits
+
+**Listing**
+- Only listening TCP ports. UDP is not shown.
+- The list does not update by itself. It refreshes when first opened, when you press refresh, and after you stop or restart something.
+- Without admin rights, other users' processes may show as "unknown" or "unavailable". On macOS they may not appear at all.
+- With Remote SSH, WSL or dev containers, expect to see the ports of the machine VS Code is connected to, not your local one. This is not yet tested.
+
+**Stopping**
+- On Windows the process is force-closed, so it cannot save or clean up first.
+- On macOS and Linux a process may ignore the request. Port Master tells you if it is still listening.
+- Only the listening process is stopped. A wrapper such as `npm` or `nodemon` may stay running or start it again.
+- A Docker published port belongs to Docker's own process. Stopping it can disrupt Docker.
+
+**Restarting**
+- Environment variables from the original terminal are lost.
+- You choose the folder, because the original one is not detected.
+- It reruns the listening process's command, not the script that started it (for example `npm run dev`).
+- On Windows the command runs through `cmd`.
+- On macOS, arguments that contain spaces or shell characters may not survive.
+
+## Privacy
+
+Port Master has no telemetry and sends nothing over the network. Command lines can contain passwords or tokens, so take care when sharing your screen.
+
+## Development
 
     npm install
-    npm test
-    npm run check
+    npm test            # parser and label tests
+    npm run check       # type check
+    node test/e2e.js    # end-to-end test with real processes (run npm run build first)
+    npm run package     # build the .vsix
 
-Press F5 to run it in a new VS Code window. `npm run package` rebuilds the .vsix.
-
-## Behaviour
-
-| OS      | Ports from    | Command line from | Stop with   |
-|---------|---------------|-------------------|-------------|
-| Windows | netstat       | PowerShell        | taskkill /F |
-| macOS   | lsof          | ps                | SIGTERM     |
-| Linux   | ss            | /proc             | SIGTERM     |
-
-- Ports listed in the `portMaster.pinnedPorts` setting appear first, with a star.
-- **Port Master: Kill Port…** in the command palette stops whatever holds a port number.
-- Restart asks for a folder, then reruns the command there in a new terminal. The old environment
-  variables are not restored, and on macOS arguments that contain spaces may not survive.
-- Rows show paths as file names. Hover a row for the full command line.
-- The list updates when you first open it, when you press refresh and after you stop a process.
-- Stopping asks first, and closes every port that process holds.
-- Without admin rights, other users' processes may show as "unknown" or "unavailable". On macOS they may not appear at all.
+Press F5 to run the extension in a new VS Code window. On Windows, `run-e2e.cmd` runs the end-to-end test, installs the packaged `.vsix` and leaves test servers running.
