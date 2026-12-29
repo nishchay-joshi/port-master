@@ -67,15 +67,9 @@ Linux needs `ss` (from `iproute2`) installed.
 
 Port Master has no telemetry and sends nothing over the network. Command lines can contain passwords or tokens, so take care when sharing your screen.
 
-## Development
+## Contributing
 
-    npm install
-    npm test            # parser and label tests
-    npm run check       # type check
-    node test/e2e.js    # end-to-end test with real processes (run npm run build first)
-    npm run package     # build the .vsix
-
-Press F5 to run the extension in a new VS Code window. On Windows, `run-e2e.cmd` runs the end-to-end test, installs the packaged `.vsix` and leaves test servers running.
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and tests.
 
 ## License
 
