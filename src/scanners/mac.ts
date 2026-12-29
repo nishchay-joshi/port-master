@@ -3,7 +3,12 @@ import { promisify } from 'node:util';
 import { PortEntry, Scanner } from './types';
 
 const run = promisify(execFile);
-const options = { maxBuffer: 16 * 1024 * 1024, timeout: 15_000 };
+const options = {
+  maxBuffer: 16 * 1024 * 1024,
+  timeout: 15_000,
+  // Without a UTF-8 locale, ps and lsof escape non-English characters.
+  env: { ...process.env, LC_ALL: 'en_US.UTF-8' },
+};
 
 /** Parses `lsof -F pcn` output: one field per line, prefixed by its letter. */
 export function parseLsof(output: string): PortEntry[] {
