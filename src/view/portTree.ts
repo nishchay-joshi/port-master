@@ -37,6 +37,8 @@ export class PortTree implements vscode.TreeDataProvider<PortItem> {
       void vscode.window.showErrorMessage(`Port Boss couldn't list ports: ${error.message}`);
       return [];
     });
+    // Until the first scan finishes, the empty view says "Scanning…".
+    void this.entries.then(() => vscode.commands.executeCommand('setContext', 'portBoss.scanned', true));
     return (await this.entries).map((entry) => new PortItem(entry));
   }
 }

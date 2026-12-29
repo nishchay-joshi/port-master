@@ -34,7 +34,10 @@ const vscode = {
     showInformationMessage: async (message) => ui.infos.push(message),
     showErrorMessage: async (message) => ui.errors.push(message),
   },
-  commands: { registerCommand: (name, run) => { ui.commands[name] = run; } },
+  commands: {
+    registerCommand: (name, run) => { ui.commands[name] = run; },
+    executeCommand: async () => {},
+  },
 };
 const load = Module._load;
 Module._load = function (request, ...rest) {

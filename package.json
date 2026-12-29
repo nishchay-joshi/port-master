@@ -38,7 +38,13 @@
     "viewsWelcome": [
       {
         "view": "portBoss.ports",
-        "contents": "No listening ports found."
+        "contents": "Scanning…",
+        "when": "!portBoss.scanned"
+      },
+      {
+        "view": "portBoss.ports",
+        "contents": "No listening ports found.",
+        "when": "portBoss.scanned"
       }
     ],
     "commands": [
