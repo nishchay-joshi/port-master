@@ -21,10 +21,15 @@ const check = (ok, what) => {
 };
 
 // ---- stand-in for the VS Code API ----
-const ui = { answer: 'Stop', warnings: [], infos: [], errors: [], commands: {} };
+const ui = { answer: 'Stop', warnings: [], infos: [], errors: [], commands: {}, pinned: [], input: '', folder: os.tmpdir(), terminals: [] };
 const vscode = {
   TreeItem: class { constructor(label) { this.label = label; } },
   EventEmitter: class { event = () => {}; fire() {} },
+  ThemeIcon: class { constructor(id) { this.id = id; } },
+  workspace: {
+    getConfiguration: () => ({ get: () => ui.pinned }),
+    onDidChangeConfiguration: () => ({}),
+  },
   window: {
     registerTreeDataProvider: (_, tree) => { ui.tree = tree; },
     showWarningMessage: async (message, options) => {
@@ -33,6 +38,18 @@ const vscode = {
     },
     showInformationMessage: async (message) => ui.infos.push(message),
     showErrorMessage: async (message) => ui.errors.push(message),
+    showInputBox: async () => ui.input,
+    showQuickPick: async (items) => items[0],
+    showOpenDialog: async () => ui.folder && [{ fsPath: ui.folder }],
+    createTerminal: (options) => {
+      // Stands in for the terminal by running the same program and arguments.
+      const text = typeof options.shellArgs === 'string';
+      spawn(options.shellPath, text ? [options.shellArgs] : options.shellArgs, {
+        cwd: options.cwd.fsPath, stdio: 'ignore', windowsVerbatimArguments: text,
+      });
+      ui.terminals.push(options);
+      return { show() {} };
+    },
   },
   commands: {
     registerCommand: (name, run) => { ui.commands[name] = run; },
@@ -119,7 +136,7 @@ async function main() {
     check(String(found) === String(wanted), `${s.title}: ports ${wanted} listed once each (got ${found})`);
     check(rows.length > 0 && rows.every((r) => r.entry.name === 'node'), `${s.title}: process name is node`);
     check(rows.every((r) => r.entry.commandLine?.includes(s.marker)), `${s.title}: command line shown`);
-    check(rows.every((r) => r.contextValue === 'stoppablePort'), `${s.title}: has a stop button`);
+    check(rows.every((r) => r.contextValue === 'restartablePort'), `${s.title}: has restart and stop buttons`);
     if (rows[0]) say(`      row: ${rows[0].label}`);
   }
   check((await rowsFor(late))[0]?.entry.commandLine?.includes('café'), 'non-ASCII text survives');
@@ -148,6 +165,47 @@ async function main() {
       check(ui.infos[0]?.includes('no longer listening'), 'stale row is detected, nothing killed');
     }
   }
+  // ---- pinned ports, kill by port, restart ----
+  const [a, b] = await Promise.all([specs[0], specs[5]].map(start));
+  refresh();
+  ui.pinned = [b.ports[0]];
+  const first = (await ui.tree.getChildren())[0];
+  check(first.entry.port === b.ports[0] && first.iconPath?.id === 'star-full', 'pinned port is listed first with a star');
+  ui.pinned = [];
+
+  ui.input = String(a.ports[0]);
+  ui.answer = undefined;
+  await ui.commands['portBoss.killPort']();
+  check(alive(a), 'kill port: cancel leaves the process running');
+  ui.answer = 'Stop';
+  await ui.commands['portBoss.killPort']();
+  check(!alive(a) && alive(b), 'kill port: stops only the owner of that port');
+  ui.infos.length = 0;
+  await ui.commands['portBoss.killPort']();
+  check(ui.infos[0]?.includes('Nothing is listening'), 'kill port: says when a port is free');
+
+  const [row] = await rowsFor(b);
+  check(row.contextValue === 'restartablePort', 'restart button shown');
+  ui.folder = undefined;
+  await ui.commands['portBoss.restart'](row);
+  check(alive(b) && ui.terminals.length === 0, 'restart: closing the folder picker does nothing');
+  ui.folder = os.tmpdir();
+  ui.answer = 'Restart';
+  await ui.commands['portBoss.restart'](row);
+  check(!alive(b), 'restart: old process stopped');
+  let again;
+  for (let i = 0; i < 20 && !again; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    refresh();
+    again = (await ui.tree.getChildren()).find(
+      (item) => item.entry.pid !== b.child.pid && item.entry.commandLine?.includes(b.marker),
+    );
+  }
+  check(Boolean(again), 'restart: same command is listening again');
+  check(again?.entry.commandLine.includes('café'), 'restart: arguments kept intact');
+  if (again) process.kill(again.entry.pid);
+  ui.answer = 'Stop';
+
   check(ui.errors.length === 0, `no error messages ${ui.errors.join('; ')}`);
   say(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed');
 
